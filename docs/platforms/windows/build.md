@@ -1,18 +1,15 @@
 # Windows 로컬 빌드
 
-Windows 11 x64용 개발 중 설치 파일을 macOS에서 생성한다. Windows 실행 검증은 별도로 필요하며, 교차 빌드 성공만으로 정식 Windows 지원을 선언하지 않는다.
+Windows 11 x64용 개발 중 설치 파일을 Apple Silicon Mac에서 생성한다. 교차 빌드에 사용하는 LLVM은 macOS 14 이상에서 실행된다. Windows에서 직접 개발하려면 [개발 환경 설정](../../development.md)을 따른다.
 
 ## macOS 준비
 
-[Tauri 공식 교차 빌드 절차](https://v2.tauri.app/distribute/windows-installer/#build-windows-apps-on-linux-and-macos)에 따라 NSIS, LLVM/LLD, Windows MSVC target, cargo-xwin을 설치한다. 첫 빌드는 Windows SDK·CRT와 bundler 도구 다운로드에도 네트워크 연결이 필요하다.
+[개발 환경 설정](../../development.md)을 마친 뒤 Windows 교차 빌드 환경을 준비한다. mise가 [저장소의 Aqua 레지스트리](../../../.mise/aqua-registry.yaml)에서 LLVM·LLD, NSIS, cargo-xwin을 가져오고 Rust에 Windows MSVC 타깃을 설치한다. NSIS 3.13은 Electron Builder의 Apple Silicon용 번들에 포함되어 있다. 첫 교차 빌드에서 cargo-xwin은 지정된 Windows SDK·CRT를, Tauri는 번들 도구를 내려받는다. [NSIS 번들](https://github.com/electron-userland/electron-builder-binaries/releases/tag/nsis%402.0.4), [Tauri 교차 빌드 절차](https://v2.tauri.app/distribute/windows-installer/#build-windows-apps-on-linux-and-macos)
 
 ```sh
-brew install nsis llvm lld
-cargo install --locked cargo-xwin
-rustup target add x86_64-pc-windows-msvc
-export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
-pnpm install --frozen-lockfile
-pnpm build:windows
+mise -E windows-cross trust mise.windows-cross.toml
+mise -E windows-cross run setup:windows-cross
+mise -E windows-cross run build:windows-cross
 ```
 
 기본 Tauri 설정에 `tauri.windows.conf.json`이 자동 병합되어 NSIS를 사용한다. MSI는 생성하지 않는다. 산출물 위치는 다음과 같다.
@@ -20,7 +17,7 @@ pnpm build:windows
 - 앱: `src-tauri/target/x86_64-pc-windows-msvc/release/atte.exe`
 - 설치 파일: `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Atte_<version>_x64-setup.exe`
 
-이 명령은 로컬 빌드 전용이다. updater 서명·manifest를 포함하는 배포 파일 생성은 [Windows 배포](../../releases/windows.md)의 `pnpm release:windows`를 사용한다. Windows 코드 서명 준비와 GitHub Releases 공개는 별도 수동 절차다.
+updater 서명과 manifest를 포함한 배포 파일은 [Windows 배포](../../releases/windows.md) 절차로 생성한다. Windows 코드 서명과 GitHub Releases 공개도 해당 문서를 따른다.
 
 ## 구현 경계
 

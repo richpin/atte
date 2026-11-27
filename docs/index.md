@@ -1,5 +1,7 @@
 # 문서 안내
 
+- [개발 환경 설정과 검증](development.md)
+
 ## 기능 동작
 
 - [에이전트 설치본 실행](features/agent-execution.md)

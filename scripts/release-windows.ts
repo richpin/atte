@@ -16,16 +16,16 @@ const stable = process.argv.includes("--stable");
 if (process.argv.slice(2).some((arg) => arg !== "--stable")) fail("Usage: pnpm release:windows [--stable]");
 const envFile = join(root, ".env.release.local");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
-for (const [command, args, advice] of [
-  ["makensis", ["-VERSION"], "brew install nsis"],
-  ["clang-cl", ["--version"], 'brew install llvm; add $(brew --prefix llvm)/bin to PATH'],
-  ["lld-link", ["--version"], 'brew install lld; add $(brew --prefix lld)/bin to PATH'],
-  ["cargo", ["xwin", "--version"], "cargo install --locked cargo-xwin"],
+for (const [command, args] of [
+  ["makensis", ["-VERSION"]],
+  ["clang-cl", ["--version"]],
+  ["lld-link", ["--version"]],
+  ["cargo", ["xwin", "--version"]],
 ] as const) {
   const result = spawnSync(command, [...args], { encoding: "utf8" });
-  if (result.error || result.status !== 0) fail(`Missing ${command}: ${advice}`);
+  if (result.error || result.status !== 0) fail(`Missing ${command}. Follow docs/platforms/windows/build.md.`);
 }
-if (!run("rustup", ["target", "list", "--installed"], true).includes("x86_64-pc-windows-msvc")) fail("Run rustup target add x86_64-pc-windows-msvc.");
+if (!run("rustup", ["target", "list", "--installed"], true).includes("x86_64-pc-windows-msvc")) fail("Run mise -E windows-cross run setup:windows-cross.");
 const keyPath = process.env.ATTE_UPDATER_PUBLIC_KEY_PATH;
 const privateKey = process.env.TAURI_SIGNING_PRIVATE_KEY;
 if (!keyPath || !privateKey) fail("Set ATTE_UPDATER_PUBLIC_KEY_PATH and TAURI_SIGNING_PRIVATE_KEY in .env.release.local. See .env.release.example.");
@@ -43,7 +43,7 @@ const endpoint = stable
 const releaseConfig = JSON.stringify({ bundle: { createUpdaterArtifacts: true }, plugins: { updater: { pubkey: publicKey, endpoints: [endpoint] } } });
 const startedAt = Date.now();
 console.log(`Building Windows ${stable ? "stable candidate" : "preview"}; no Windows code signature. Updater integrity signing is enabled.`);
-run("pnpm", ["tauri", "build", "--runner", "cargo-xwin", "--target", "x86_64-pc-windows-msvc", "--bundles", "nsis", "--config", releaseConfig]);
+run("pnpm", ["tauri", "build", "--runner", "cargo-xwin", "--target", "x86_64-pc-windows-msvc", "--bundles", "nsis", "--config", releaseConfig, "--", "--locked"]);
 const bundle = join(root, "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis");
 const installers = readdirSync(bundle).filter((name) => name.endsWith("-setup.exe") && statSync(join(bundle, name)).mtimeMs >= startedAt - 2000);
 if (installers.length !== 1) fail("Expected exactly one newly generated NSIS Setup.exe.");

@@ -1,0 +1,30 @@
+[settings]
+aqua.registries = [".mise/aqua-registry.yaml"]
+
+[tools]
+"aqua:rust-cross/cargo-xwin" = { version = "0.23.1", os = ["macos/arm64"] }
+"aqua:llvm/llvm-project" = { version = "23.1.5", os = ["macos/arm64"] }
+
+[tools."aqua:electron-userland/electron-builder-binaries/nsis"]
+version = "2.0.4"
+os = ["macos/arm64"]
+
+[env]
+XWIN_ARCH = "x86_64"
+XWIN_SDK_VERSION = "10.0.26100"
+XWIN_CRT_VERSION = "14.44.17.14"
+# cargo-xwin reuses its cache by architecture, so include the SDK and CRT versions.
+XWIN_CACHE_DIR = "{{ xdg_cache_home }}/atte/xwin-{{ env.XWIN_ARCH }}-{{ env.XWIN_SDK_VERSION }}-{{ env.XWIN_CRT_VERSION }}"
+
+[tasks."setup:windows-cross"]
+description = "Set up the frontend and Rust target for cross-building on macOS"
+depends = ["setup"]
+run = "rustup target add x86_64-pc-windows-msvc"
+
+[tasks."build:windows-cross"]
+description = "Build an unsigned Windows NSIS installer on macOS"
+run = "pnpm build:windows"
+
+[tasks."release:windows"]
+description = "Build a Windows release with an updater signature on macOS"
+run = "pnpm release:windows"

@@ -1,0 +1,58 @@
+min_version = "2026.11.10"
+
+[tool_config]
+locked = true
+
+[tools]
+node = "24.19.0"
+pnpm = "12.3.4"
+rust = { version = "1.98.1", profile = "minimal", components = ["clippy"] }
+
+[settings]
+lockfile_platforms = ["macos-arm64", "windows-x64"]
+
+[tasks.setup]
+description = "Install the locked frontend dependencies"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.dev]
+description = "Run the desktop app in development mode"
+run = "pnpm tauri dev -- --locked"
+
+[tasks.build]
+description = "Build the desktop app for the host platform"
+run = "pnpm tauri build -- --locked"
+
+[tasks.validate]
+description = "Run the frontend and Rust checks"
+depends = ["validate:frontend", "validate:rust"]
+
+[tasks."validate:frontend"]
+description = "Run Biome, Steiger, TypeScript and Vitest"
+run = "pnpm validate"
+
+[tasks."validate:rust"]
+description = "Check Rust formatting, compilation, Clippy and tests"
+depends = ["validate:rust-format"]
+run = [
+  "cargo check --manifest-path src-tauri/Cargo.toml --all-targets --all-features --locked",
+  "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features --locked -- -D warnings",
+  "cargo test --manifest-path src-tauri/Cargo.toml --all-features --locked",
+]
+
+[tasks."validate:rust-format"]
+description = "Check Rust formatting with the pinned nightly rustfmt"
+run = "cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check"
+
+[tasks."validate:rust-format".tools.rust]
+version = "nightly-2026-09-16"
+profile = "minimal"
+components = ["rustfmt"]
+
+[tasks."release:macos"]
+description = "Build the signed and notarized macOS release"
+run = "pnpm release:macos"
+
+[tasks."release:manifest"]
+description = "Merge macOS and Windows updater manifests"
+run = "pnpm release:manifest"

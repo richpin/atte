@@ -6,11 +6,7 @@ Windows 11 x64 미리보기를 macOS에서 생성한다. GitHub 업로드·공�
 
 ## 준비
 
-[로컬 빌드 준비](../platforms/windows/build.md)의 NSIS, LLVM/LLD, cargo-xwin, Rust target과 pnpm 의존성을 설치한다. LLVM의 `clang-cl`과 LLD의 `lld-link`가 PATH에 있어야 한다.
-
-```sh
-export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
-```
+[Windows 교차 빌드 준비](../platforms/windows/build.md)의 mise 설정으로 NSIS, LLVM/LLD, cargo-xwin, Rust 타깃과 pnpm 의존성을 준비한다.
 
 `.env.release.example`을 참고해 Git에서 제외되는 `.env.release.local`에 `ATTE_UPDATER_PUBLIC_KEY_PATH`, `TAURI_SIGNING_PRIVATE_KEY`, 필요한 경우 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`를 지정한다. macOS와 Windows는 같은 updater 키를 사용한다. Windows 빌드에는 Apple 인증서와 notary profile이 필요하지 않다. 키 생성·백업은 [macOS 최초 설정](macos.md)을 따른다. 개인키·비밀번호·토큰을 커밋하거나 릴리스에 업로드하지 않는다.
 
@@ -19,7 +15,7 @@ export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
 ## 미리보기 생성·수동 공개
 
 ```sh
-pnpm release:windows
+mise -E windows-cross run release:windows
 ```
 
 명령은 Windows 코드 서명이 없는 NSIS Setup.exe를 빌드하고, Tauri updater 서명을 버전에 결합해 생성한다. `.scratch/releases/windows/preview/<version>/`에 이번 실행의 Setup.exe, `.exe.sig`, `preview.json`, `SHA256SUMS`를 복사한다. updater는 ZIP이 아닌 이 Setup.exe를 사용한다. 빌드 도구나 키가 없으면 실패하며 준비 항목을 안내한다. 네트워크가 필요한 SDK·bundler 다운로드 실패를 해결한 뒤 명령 전체를 재실행한다.
@@ -34,9 +30,9 @@ pnpm release:windows
 [실환경 점검](../platforms/windows/workflows.md), 아래 두 버전 업데이트, Windows 코드 서명 준비를 마친 후 사용한다. `--stable`은 정식 endpoint를 주입하지만 현재 자동 코드 서명을 제공하지 않는다. 이 플래그만으로 정식 Windows 지원이 준비되었다고 간주하지 않는다.
 
 ```sh
-pnpm release:macos
-pnpm release:windows --stable
-pnpm release:manifest /tmp/latest.json \
+mise run release:macos
+mise -E windows-cross run release:windows -- --stable
+mise run release:manifest -- /tmp/latest.json \
   src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/update-darwin.json \
   .scratch/releases/windows/stable/<version>/update-windows.json
 ```

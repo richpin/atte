@@ -5,5 +5,9 @@ dist
 /.scratch/
 /docs/research/
 /.env.release.local
+/mise.local.toml
+/mise.*.local.toml
+/mise.local.lock
+/mise.*.local.lock
 
 .DS_Store

@@ -1,3 +1,6 @@
+# Run scripts with inline environment assignments on Windows as well as macOS.
+shellEmulator: true
+
 # Atte uses the vanilla entry point; React is only needed by the /react adapter.
 packageExtensions:
   '@pierre/trees@1.0.0-beta.6':

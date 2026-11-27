@@ -67,7 +67,7 @@ const releaseConfig = JSON.stringify({
 });
 const startedAt = Date.now();
 console.log("Building signed macOS DMG...");
-run("pnpm", ["tauri", "build", "--target", "aarch64-apple-darwin", "--bundles", "dmg", "--config", releaseConfig], {
+run("pnpm", ["tauri", "build", "--target", "aarch64-apple-darwin", "--bundles", "dmg", "--config", releaseConfig, "--", "--locked"], {
   ...process.env,
   APPLE_SIGNING_IDENTITY: identity,
 });

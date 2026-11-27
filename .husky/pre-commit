@@ -17,7 +17,7 @@ changed() {
 solid=false
 rust=false
 
-if changed .husky/; then
+if changed .husky/ mise.toml mise.lock; then
   solid=true
   rust=true
 fi
@@ -35,12 +35,12 @@ fi
 
 if [ "$solid" = true ]; then
   echo "pre-commit: validating SolidJS"
-  pnpm validate
+  mise run validate:frontend
 fi
 
 if [ "$rust" = true ]; then
   echo "pre-commit: validating Rust"
-  sh scripts/validate-rust.sh
+  mise run validate:rust
 fi
 
 if [ "$solid" = false ] && [ "$rust" = false ]; then
