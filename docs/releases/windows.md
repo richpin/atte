@@ -1,21 +1,21 @@
 # Windows 로컬 배포와 앱 업데이트
 
-Windows 11 x64 미리보기를 macOS에서 생성한다. GitHub 업로드·공개는 사용자가 직접 수행한다. Windows 실행 검증 전에는 배포 안내에 **Windows 실행 미검증**을 표시한다. macOS 교차 빌드 성공은 Windows 정식 지원 검증을 대신하지 않는다.
+Windows 11 x64 PC에서 미리보기를 빌드하고 테스트한다. GitHub 업로드·공개는 사용자가 직접 수행한다. Windows 실행 검증 전에는 배포 안내에 **Windows 실행 미검증**을 표시한다.
 
 배포 본문에 사용할 안내문과 검증 결과 양식은 [Windows 미리보기 검증](../platforms/windows/validation.md)에 있다. 현재는 실제 Windows 검증과 코드 서명 수단 확보를 기다리는 상태다.
 
 ## 준비
 
-[Windows 교차 빌드 준비](../platforms/windows/build.md)의 mise 설정으로 NSIS, LLVM/LLD, cargo-xwin, Rust 타깃과 pnpm 의존성을 준비한다.
+[Windows 로컬 빌드](../platforms/windows/build.md)에 따라 Windows PC를 준비하고 `mise run validate`를 실행한다.
 
-`.env.release.example`을 참고해 Git에서 제외되는 `.env.release.local`에 `ATTE_UPDATER_PUBLIC_KEY_PATH`, `TAURI_SIGNING_PRIVATE_KEY`, 필요한 경우 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`를 지정한다. macOS와 Windows는 같은 updater 키를 사용한다. Windows 빌드에는 Apple 인증서와 notary profile이 필요하지 않다. 키 생성·백업은 [macOS 최초 설정](macos.md)을 따른다. 개인키·비밀번호·토큰을 커밋하거나 릴리스에 업로드하지 않는다.
+`.env.release.example`을 참고해 Git에서 제외되는 `.env.release.local`에 `ATTE_UPDATER_PUBLIC_KEY_PATH`, `TAURI_SIGNING_PRIVATE_KEY`, 필요한 경우 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`를 지정한다. 경로는 Windows PC의 절대 경로를 사용한다. 예를 들어 `"C:/Users/your-name/.tauri/atte.key.pub"`로 지정할 수 있다. macOS와 Windows는 같은 updater 키를 사용한다. 개인키·비밀번호·토큰은 저장소와 릴리스 밖에 보관한다. [updater 키 생성·백업](macos.md)
 
 `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`과 Cargo.lock의 버전을 맞춘다. 앱 버전은 `0.1.0` 같은 숫자 SemVer를 사용하며 미리보기 여부는 GitHub prerelease와 업데이트 endpoint로 구분한다. 배포한 버전을 덮어쓰지 않고 다음 검증에는 버전을 증가시킨다.
 
 ## 미리보기 생성·수동 공개
 
-```sh
-mise -E windows-cross run release:windows
+```powershell
+mise run release:windows
 ```
 
 명령은 Windows 코드 서명이 없는 NSIS Setup.exe를 빌드하고, Tauri updater 서명을 버전에 결합해 생성한다. `.scratch/releases/windows/preview/<version>/`에 이번 실행의 Setup.exe, `.exe.sig`, `preview.json`, `SHA256SUMS`를 복사한다. updater는 ZIP이 아닌 이 Setup.exe를 사용한다. 빌드 도구나 키가 없으면 실패하며 준비 항목을 안내한다. 네트워크가 필요한 SDK·bundler 다운로드 실패를 해결한 뒤 명령 전체를 재실행한다.
@@ -29,15 +29,17 @@ mise -E windows-cross run release:windows
 
 [실환경 점검](../platforms/windows/workflows.md), 아래 두 버전 업데이트, Windows 코드 서명 준비를 마친 후 사용한다. `--stable`은 정식 endpoint를 주입하지만 현재 자동 코드 서명을 제공하지 않는다. 이 플래그만으로 정식 Windows 지원이 준비되었다고 간주하지 않는다.
 
-```sh
-mise run release:macos
-mise -E windows-cross run release:windows -- --stable
-mise run release:manifest -- /tmp/latest.json \
-  src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/update-darwin.json \
-  .scratch/releases/windows/stable/<version>/update-windows.json
+```powershell
+mise run release:windows -- --stable
 ```
 
-macOS 명령은 [Developer ID·notarization 준비](macos.md)를 먼저 완료한다. 각 빌드는 플랫폼별 fragment만 만들며 정식 `latest.json`은 합치기 명령만 생성한다. 버전이 다르거나 플랫폼이 빠지거나 중복되면 합치기를 거부하므로 어느 플랫폼도 실수로 누락하지 않는다. 플랫폼별 이전 버전 URL을 새 전역 버전 아래에 복사하지 않는다. Tauri의 `requireSignedVersion` 검증과 충돌하기 때문이다. 한 플랫폼만 수정했어도 두 플랫폼을 같은 버전으로 빌드한다.
+macOS에서는 [macOS 배포 절차](macos.md)에 따라 `mise run release:macos`를 실행한다. 두 컴퓨터에서 생성한 동일 버전의 플랫폼 fragment를 한 컴퓨터로 모은 뒤 실행한다.
+
+```sh
+mise run release:manifest -- latest.json update-darwin.json update-windows.json
+```
+
+각 빌드는 플랫폼별 fragment를 만들고, 합치기 명령이 정식 `latest.json`을 생성한다. 합치기는 같은 버전의 두 플랫폼이 각각 한 번씩 포함되어야 성공한다. Tauri의 `requireSignedVersion` 검증에 맞춰 한 플랫폼만 수정했어도 두 플랫폼을 같은 버전으로 빌드한다.
 
 `v<version>` draft Release 하나에 macOS DMG, updater `.app.tar.gz`와 `.sig`, Windows Setup.exe와 `.sig`, 합친 `latest.json`을 모두 업로드한다. 필요하면 manifest에 `notes`를 수동 추가한다. URL·버전·두 플랫폼 서명을 확인한 뒤 정식 공개하고 latest로 지정한다. 각 fragment는 업로드할 필요 없다. 기존 macOS asset·manifest를 덮어쓰지 않으며 모든 후속 정식 Release에도 두 플랫폼을 포함한다. 자동 업로드와 CI는 없다.
 
@@ -59,11 +61,11 @@ macOS 명령은 [Developer ID·notarization 준비](macos.md)를 먼저 완료�
 
 현재 Setup.exe는 Authenticode 미서명이며 SmartScreen의 경고나 조직 정책으로 실행이 차단될 수 있다. **Tauri updater 서명은 배포 파일의 무결성·버전을 검증하며 Windows 게시자 신뢰를 부여하지 않는다.**
 
-정식 배포 전 조직에 맞는 Authenticode 인증서 또는 Microsoft Artifact Signing을 선정·발급한다. [Tauri Windows signing](https://v2.tauri.app/distribute/sign/windows/)의 `bundle.windows.signCommand`로 macOS에서 실행 가능한 서명 도구를 연결하고 키는 저장소 밖의 인증서 저장소나 서명 서비스에 보관한다. 교차 빌드에서는 NSIS 설치 파일과 내부 실행 파일 모두 서명되는지 확인한다. 타임스탬프, 게시자, Windows의 Authenticode 검증을 확인하고 그 최종 Setup.exe에 updater 서명·SHA-256을 다시 생성한다. updater 서명 이후 EXE를 코드 서명하면 updater 무결성이 깨진다. 현재 릴리스 명령은 미서명 미리보기용이며 이 준비와 Windows 실제 검증을 마치기 전 정식 지원으로 공개하지 않는다.
+정식 배포 전 Authenticode 인증서 또는 Microsoft Artifact Signing을 준비한다. Tauri의 Windows 서명 설정을 연결하고 키는 저장소 밖의 인증서 저장소나 서명 서비스에 보관한다. 내부 실행 파일과 최종 NSIS 설치 파일의 서명, 타임스탬프, 게시자를 Windows에서 확인한다. 최종 Setup.exe의 Authenticode 서명을 마친 뒤 updater 서명과 SHA-256을 생성한다. 현재 릴리스 명령은 updater 서명을 생성하며, 정식 공개에는 Authenticode 준비와 Windows 실제 검증이 필요하다. [Tauri Windows 서명](https://v2.tauri.app/distribute/sign/windows/)
 
-참고: [Tauri updater](https://v2.tauri.app/plugin/updater/), [macOS 교차 빌드](https://v2.tauri.app/distribute/windows-installer/#build-windows-apps-on-linux-and-macos), [GitHub latest 링크](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases).
+[Tauri updater](https://v2.tauri.app/plugin/updater/)와 [GitHub latest 링크](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)를 참고한다.
 
-## 로컬 검증 기록 (2026-11-06)
+## 이전 macOS 교차 빌드 기록 (2026-11-06)
 
 macOS Apple Silicon에서 `pnpm release:windows`를 실제 실행해 `.scratch/releases/windows/preview/0.1.0/`에 Setup.exe(7.91 MiB), updater `.sig`, `preview.json`, `SHA256SUMS`를 생성했다. SHA-256은 `2332d0777e71e51d3affb17ed255bdc187064874f5216f1b372b5252f7d6f613`이다. 최종 서명에 `version:0.1.0`이 포함되며 manifest는 버전별 Windows prerelease URL을 가리킨다. 이 미리보기 manifest를 정식 병합 명령에 입력했을 때 게시를 거부하는 것도 확인했다.
 

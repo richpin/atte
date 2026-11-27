@@ -23,6 +23,10 @@ run = "pnpm tauri dev -- --locked"
 description = "Build the desktop app for the host platform"
 run = "pnpm tauri build -- --locked"
 
+[tasks."build:windows"]
+description = "Build a local NSIS installer on Windows x64"
+run = "pnpm build:windows"
+
 [tasks.validate]
 description = "Run the frontend and Rust checks"
 depends = ["validate:frontend", "validate:rust"]
@@ -52,6 +56,10 @@ components = ["rustfmt"]
 [tasks."release:macos"]
 description = "Build the signed and notarized macOS release"
 run = "pnpm release:macos"
+
+[tasks."release:windows"]
+description = "Build the Windows x64 release with an updater signature"
+run = "pnpm release:windows"
 
 [tasks."release:manifest"]
 description = "Merge macOS and Windows updater manifests"

@@ -28,6 +28,6 @@ mise run build
 
 프런트엔드와 Rust를 각각 검증하려면 `mise run validate:frontend`와 `mise run validate:rust`를 사용한다. 기존 pnpm이나 Cargo 명령을 직접 실행할 때는 `mise exec -- pnpm …` 또는 `mise exec -- cargo …`로 같은 도구 버전을 선택할 수 있다.
 
-도구 버전을 변경할 때는 `mise.toml`을 수정한 뒤 `mise lock`으로 잠금 파일을 갱신한다. Windows 교차 빌드 도구 변경에는 `mise -E windows-cross lock`을 사용한다. 프런트엔드와 Rust 라이브러리는 각각 `pnpm-lock.yaml`과 `src-tauri/Cargo.lock`으로 고정한다.
+도구 버전을 변경할 때는 `mise.toml`을 수정한 뒤 `mise lock`으로 잠금 파일을 갱신한다. 프런트엔드와 Rust 라이브러리는 각각 `pnpm-lock.yaml`과 `src-tauri/Cargo.lock`으로 고정한다.
 
-macOS에서 Windows 설치 파일을 생성하려면 [Windows 교차 빌드](platforms/windows/build.md)를 따른다. 서명 키와 인증은 [macOS 배포](releases/macos.md) 및 [Windows 배포](releases/windows.md)에서 설정한다.
+Windows 설치 파일 생성과 테스트는 Windows 11 x64에서 진행한다. [Windows 로컬 빌드](platforms/windows/build.md) 및 [Windows 미리보기 검증](platforms/windows/validation.md)을 따른다. 서명 키와 인증은 [macOS 배포](releases/macos.md) 및 [Windows 배포](releases/windows.md)에서 설정한다.
